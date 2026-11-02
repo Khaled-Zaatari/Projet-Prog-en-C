@@ -1,5 +1,5 @@
 /*
- * étudiants : prénom-nom1, prénom-nom2
+ * étudiants : ElZaatari_Khaled, prénom-nom2
  */
 
 #ifndef CONFIG_H

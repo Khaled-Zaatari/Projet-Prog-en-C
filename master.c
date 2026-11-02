@@ -1,5 +1,5 @@
 /*
- * étudiants : prénom-nom1, prénom-nom2
+ * étudiants : ElZaatari_Khaled, prénom-nom2
  */
 
 #if defined HAVE_CONFIG_H
@@ -242,6 +242,12 @@ void loop(Data *data)
     {
         //TODO ouverture des tubes avec le client (cf. explications dans client.c)
 
+        int fd_in = open("fifoIN",O_RDONLY);
+        myassert(fd_in,"");
+
+        int fd_out = open("fifoOUT", O_WRONLY);
+        myassert(fd_out,"");
+
         int order = CM_ORDER_STOP;   //TODO pour que ça ne boucle pas, mais recevoir l'ordre du client
         switch(order)
         {
@@ -308,6 +314,14 @@ int main(int argc, char * argv[])
     //TODO
     // - création des sémaphores
     // - création des tubes nommés
+
+    int ret;
+    ret = mkfifo("fifoIN", 0666);
+    myassert(ret == 0, "Error lors de la creation de FIFO client t master");
+
+    ret = mkfifo("fifoOut", 0666);
+    myassert(ret == 0, "Error lors de la creation de FIFO master to client");
+
     //END TODO
 
     loop(&data);
