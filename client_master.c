@@ -47,3 +47,24 @@ void cm_destroySemaphore(int semid){
     ret = semctl(semid, -1, IPC_RMID);
     myassert(ret != -1, "Erreur lors de la destruction du sémaphore");
 }
+
+
+void createPipes(void){
+    int ret;
+
+    ret = mkfifo(CM_PIPE_C2M, 0664);
+    myassert(ret == 0, "Erreur lors de la création du tube nommé client vers master");
+
+    ret = mkfifo(CM_PIPE_M2C, 0664);
+    myassert(ret == 0, "Erreur lors de la création du tube nommé master vers client");
+}
+
+void destroyPipes(void){
+    int ret;
+
+    ret = unlink(CM_PIPE_C2M);
+    myassert(ret == 0, "Erreur lors de la destruction du tube nommé client vers master");
+
+    ret = unlink(CM_PIPE_M2C);
+    myassert(ret == 0, "Erreur lors de la destruction du tube nommé master vers client");
+}

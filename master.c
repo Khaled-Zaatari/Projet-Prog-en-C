@@ -320,11 +320,7 @@ int main(int argc, char * argv[])
     data.semId = cm_createSemaphore();
 
     // création des tubes nommés
-    ret = mkfifo("fifoIN", 0666);
-    myassert(ret == 0, "Error lors de la creation de FIFO client t master");
-
-    ret = mkfifo("fifoOut", 0666);
-    myassert(ret == 0, "Error lors de la creation de FIFO master to client");
+    cm_createPipes();
 
     //END TODO
 
@@ -334,6 +330,9 @@ int main(int argc, char * argv[])
 
     //destruction des semaphores
     cm_destroySemaphore(data.semId);
+
+    //destruction des tubes nommés
+    cm_destroyPipes();
 
     TRACE0("[master] terminaison\n");
     return EXIT_SUCCESS;

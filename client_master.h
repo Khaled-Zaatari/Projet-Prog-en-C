@@ -57,4 +57,9 @@
 int cm_createSemaphore(void);
 void cm_destroySemaphore(int semid);
 
+
+//Creation et destruction des tubes nommés
+int cm_createPipes(void);
+void cm_destroyPipes(void);
+
 #endif
