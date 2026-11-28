@@ -45,11 +45,16 @@
 #define CM_PIPE_M2C "pipe_ma2cl"      // master vers client
 
 // sémaphores
-#define CM_SEM_PATH     "."           // pour ftok (même répertoire pour client et master)
-#define CM_SEM_PROJ_ID  5             // identifiant de projet pour ftok
-#define CM_SEM_RIGHTS   0641          // droits (rmsempipe.sh cherche 641)
+#define CM_SEM_FICHIER  "client_master.h"   // fichier utilisé par ftok
+#define CM_SEM_PROJ_ID  5                   // 2e paramètre de ftok
+#define CM_SEM_DROITS   0641                // droits (rmsempipe.sh cherche 641)
 #define CM_SEM_NB       2
-#define CM_SEM_MUTEX    0             // exclusion mutuelle entre clients (init 1)
-#define CM_SEM_SYNC     1             // le master attend la fin du client (init 0)
+#define CM_SEM_MUTEX    0
+#define CM_SEM_SYNC     1
+
+
+//Création et destruction des sémaphores
+int cm_createSemaphore(void);
+void cm_destroySemaphore(int semid);
 
 #endif

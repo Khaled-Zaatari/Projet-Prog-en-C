@@ -29,7 +29,7 @@ typedef struct
     // communication avec le premier worker (double tubes)
     // communication en provenance de tous les workers (un seul tube en lecture)
     //TODO
-    int dummy;  //TODO à enlever (présent pour éviter le warning)
+    int semId;  //TODO à enlever (présent pour éviter le warning)
 } Data;
 
 
@@ -316,6 +316,10 @@ int main(int argc, char * argv[])
     // - création des tubes nommés
 
     int ret;
+    // création des sémaphores
+    data.semId = cm_createSemaphore();
+
+    // création des tubes nommés
     ret = mkfifo("fifoIN", 0666);
     myassert(ret == 0, "Error lors de la creation de FIFO client t master");
 
@@ -327,6 +331,9 @@ int main(int argc, char * argv[])
     loop(&data);
 
     //TODO destruction des tubes nommés, des sémaphores, ...
+
+    //destruction des semaphores
+    cm_destroySemaphore(data.semId);
 
     TRACE0("[master] terminaison\n");
     return EXIT_SUCCESS;
