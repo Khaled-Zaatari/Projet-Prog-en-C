@@ -1,5 +1,5 @@
 /*
- * étudiants : ElZaatari_Khaled, prénom-nom2
+ * étudiants : El Zaatari Khaled, prénom-nom2
  */
 
 #if defined HAVE_CONFIG_H
@@ -12,6 +12,7 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <fcntl.h>
 
 #include "utils.h"
 #include "myassert.h"
@@ -30,6 +31,8 @@ typedef struct
     // communication en provenance de tous les workers (un seul tube en lecture)
     //TODO
     int semId;  //TODO à enlever (présent pour éviter le warning)
+    int fdC2M; // tube nommes client -> master (lecture)
+    int fdM2C; // tube nommes master -> client (ecriture)
 } Data;
 
 
@@ -241,12 +244,11 @@ void loop(Data *data)
     while (! end)
     {
         //TODO ouverture des tubes avec le client (cf. explications dans client.c)
+        data->fdC2M = open(CM_PIPE_C2M, O_RDONLY);
+        myassert(data->fdC2M != -1, "Erreur lors de l'ouverture du tube d'entrée");
 
-        int fd_in = open("fifoIN",O_RDONLY);
-        myassert(fd_in,"");
-
-        int fd_out = open("fifoOUT", O_WRONLY);
-        myassert(fd_out,"");
+        data->fdM2C = open(CM_PIPE_M2C, O_WRONLY);
+        myassert(data->fdM2C != -1, "Erreur lors de l'ouverture du tube de sortie");
 
         int order = CM_ORDER_STOP;   //TODO pour que ça ne boucle pas, mais recevoir l'ordre du client
         switch(order)
@@ -289,6 +291,14 @@ void loop(Data *data)
         //     il est important d'ouvrir et fermer les tubes nommés à chaque itération
         //     voyez-vous pourquoi ?
         //TODO attendre ordre du client avant de continuer (sémaphore pour une précédence)
+        int ret = close(data->fdC2M);
+        myassert(ret != -1, "Erreur lors de la fermeture du tube d'entrée");
+
+        ret = close(data->fdM2C);
+        myassert(ret != -1, "Erreur lors de la fermeture du tube de sortie");
+
+        //on attend que le client ait fini
+        cm_semWait(data->semId, CM_SEM_SYNC);
 
         TRACE0("[master] fin ordre\n");
     }

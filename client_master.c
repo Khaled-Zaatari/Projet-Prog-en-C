@@ -48,6 +48,35 @@ void cm_destroySemaphore(int semid){
     myassert(ret != -1, "Erreur lors de la destruction du sémaphore");
 }
 
+int cm_getSemaphores(void){
+    key_t key;
+    int semid;
+
+    key = ftok(CM_SEM_FICHIER, CM_SEM_PROJ_ID);
+    myassert(key != -1, "Erreur lors de la création de la clé");
+
+    semid = semget(key, CM_SEM_NB, 0);
+    myassert(semid != -1, "Erreur lors de l'accès aux sémaphores");
+    return semid;
+}
+
+void cm_semWait(int semId, int num){
+    int ret;
+
+    struct sembuf operation = {num, -1, 0};
+
+    ret = semop(semId, &operation, 1);
+    myassert(ret != -1, "Erreur lors de l'operation 'prendre' d'un sémaphore");
+}
+
+void cm_semPost(int semId, int num){
+    int ret;
+
+    struct sembuf operation = {num, +1, 0};
+
+    ret = semop(semId, &operation, 1);
+    myassert(ret != -1, "Erreur lors de la vente d'un sémaphore");
+}
 
 void createPipes(void){
     int ret;

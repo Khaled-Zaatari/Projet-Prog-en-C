@@ -1,5 +1,5 @@
 /*
- * étudiants : prénom-nom1, prénom-nom2
+ * étudiants : El Zaatari Khaled, prénom-nom2
  */
 
 #if defined HAVE_CONFIG_H
@@ -14,6 +14,7 @@
 #include <pthread.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 #include "utils.h"
 #include "myassert.h"
@@ -45,6 +46,9 @@
 typedef struct {
     // communication avec le master
     //TODO
+    int semId;
+    int fdToMaster;
+    int fdFromMaster;
     // infos pour le travail à faire (récupérées sur la ligne de commande)
     int order;     // ordre de l'utilisateur (cf. CM_ORDER_* dans client_master.h)
     float elt;     // pour CM_ORDER_EXIST, CM_ORDER_INSERT, CM_ORDER_LOCAL
@@ -264,6 +268,32 @@ void receiveAnswer(const Data *data)
     //END TODO
 }
 
+//entre en section critique puis overture des tubes
+static void connectToMaster(Data *data)
+{
+    data->semId = cm_getSemaphores();
+    cm_semWait(data->semId, CM_SEM_MUTEX); //on entre en sction critique
+
+    //mm ordre d'ouverture que master.c
+    data->fdToMaster = open(CM_PIPE_C2M, O_WRONLY);
+    myassert(data->fdToMaster != -1, "Erreur lors de l'ouverture du tube d'entree");
+
+    data->fdFromMaster = open(CM_PIPE_M2C, O_RDONLY);
+    myassert(data->fdFromMaster != -1, "Erreur lors de l'ouverture du tube de sortie");
+}
+
+//sort de la section critique puis fermeture des tubes
+static void disconnectFromMaster(Data *data){
+    int ret;
+    cm_semPost(data->semId, CM_SEM_MUTEX); //on sort de la section critique dcp un autre client peut entrer
+
+    ret = close(data->fdToMaster);
+    myassert(ret != -1, "Erreur lors de la fermeture du tube d'entree");
+
+    ret = close(data->fdFromMaster);
+    myassert(ret != -1, "Erreur lors de la fermeture du tube de sortie");
+}
+
 
 /************************************************************************
  * Fonction principale
@@ -286,8 +316,10 @@ int main(int argc, char * argv[])
         //         le master ouvre les tubes dans le même ordre
         //END TODO
 
+        connectToMaster(&data);
         sendData(&data);
         receiveAnswer(&data);
+        disconnectFromMaster(&data);
 
         //TODO
         // - sortir de la section critique
