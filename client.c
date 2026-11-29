@@ -246,26 +246,42 @@ void lauchThreads(const Data *data)
 // envoi des données au master
 void sendData(const Data *data)
 {
-    myassert(data != NULL, "pb !");   //TODO à enlever (présent pour éviter le warning)
-
     //TODO
     // - envoi de l'ordre au master (cf. CM_ORDER_* dans client_master.h)
     // - envoi des paramètres supplémentaires au master (pour CM_ORDER_EXIST,
     //   CM_ORDER_INSERT et CM_ORDER_INSERT_MANY)
     //END TODO
+    ut_write(data->fdToMaster, &data->order, sizeof(int));
+}
+
+//lit le code de reponse du master
+static int recieveAnswerCode(const Data *data)
+{
+    int answer;
+
+    ut_read(data->fdFromMaster, &answer, sizeof(int));
+    return answer;
 }
 
 // attente de la réponse du master
 void receiveAnswer(const Data *data)
 {
-    myassert(data != NULL, "pb !");   //TODO à enlever (présent pour éviter le warning)
-
     //TODO
     // - récupération de l'accusé de réception du master (cf. CM_ANSWER_* dans client_master.h)
     // - selon l'ordre et l'accusé de réception :
     //      . récupération de données supplémentaires du master si nécessaire
     // - affichage du résultat
     //END TODO
+
+    switch(data->order){
+        case CM_ORDER_STOP:
+            myassert(recieveAnswerCode(data) == CM_ANSWER_STOP_OK, "Erreur lors de l'arrêt du master");
+            printf("Master arrêté\n");
+            break;
+        default:
+            //TODO
+            break;
+    }
 }
 
 //entre en section critique puis overture des tubes

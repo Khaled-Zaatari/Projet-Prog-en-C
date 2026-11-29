@@ -58,6 +58,15 @@ void init(Data *data)
     //TODO initialisation data
 }
 
+static void sendAnswerToClient(Data *data, int answer)
+{
+    //quand on repond le master a fini de lire cque le client envoie
+    //dcp on ferme le tube client ->master pour le liberer pour le prochain client
+    int ret;
+    ret = close(data->fdC2M);
+    myassert(ret != -1, "Erreur lors de la fermeture du tube client -> master");
+    ut_write(data->fdM2C, &answer, sizeof(int));
+}
 
 /************************************************************************
  * fin du master
@@ -73,6 +82,7 @@ void orderStop(Data *data)
     // - attendre sa fin
     // - envoyer l'accusé de réception au client (cf. client_master.h)
     //END TODO
+    sendAnswerToClient(data, CM_ANSWER_STOP_OK);
 }
 
 
@@ -250,7 +260,8 @@ void loop(Data *data)
         data->fdM2C = open(CM_PIPE_M2C, O_WRONLY);
         myassert(data->fdM2C != -1, "Erreur lors de l'ouverture du tube de sortie");
 
-        int order = CM_ORDER_STOP;   //TODO pour que ça ne boucle pas, mais recevoir l'ordre du client
+        int order = CM_ORDER_NONE;   //TODO pour que ça ne boucle pas, mais recevoir l'ordre du client
+        ut_read(data->fdC2M, &order, sizeof(int));
         switch(order)
         {
           case CM_ORDER_STOP:
@@ -291,10 +302,10 @@ void loop(Data *data)
         //     il est important d'ouvrir et fermer les tubes nommés à chaque itération
         //     voyez-vous pourquoi ?
         //TODO attendre ordre du client avant de continuer (sémaphore pour une précédence)
-        int ret = close(data->fdC2M);
-        myassert(ret != -1, "Erreur lors de la fermeture du tube d'entrée");
+        //ret = close(data->fdC2M);
+       // myassert(ret != -1, "Erreur lors de la fermeture du tube d'entrée");
 
-        ret = close(data->fdM2C);
+        int ret = close(data->fdM2C);
         myassert(ret != -1, "Erreur lors de la fermeture du tube de sortie");
 
         //on attend que le client ait fini

@@ -1,11 +1,12 @@
 /*
- * étudiants : prénom-nom1, prénom-nom2
+ * étudiants : El Zaatari Khaled, prénom-nom2
  */
 
 #ifndef UTILS_H
 #define UTILS_H
 
 //TODO d'autres include éventuellement
+#include <stddef.h>
 
 
 /******************************************
@@ -18,5 +19,8 @@ float ut_getAleaFloat(float min, float max, int precision);
 float * ut_generateTab(int size, float min, float max, int precision);
 
 //TODO d'autres fonctions utilitaires éventuellement
+
+void ut_write(int fd, const void *buf, size_t size); //ecrit exactement size octets
+void ut_read(int fd, void *buf, size_t size); // lit exactement size octets
 
 #endif
