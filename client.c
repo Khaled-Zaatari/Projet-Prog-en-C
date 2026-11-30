@@ -1,5 +1,5 @@
 /*
- * étudiants : El Zaatari Khaled, prénom-nom2
+ * étudiants : El Zaatari Khaled, Ben Said Zaineb
  */
 
 #if defined HAVE_CONFIG_H
@@ -252,6 +252,20 @@ void sendData(const Data *data)
     //   CM_ORDER_INSERT et CM_ORDER_INSERT_MANY)
     //END TODO
     ut_write(data->fdToMaster, &data->order, sizeof(int));
+    
+    //envoie des parametres
+    if(data->order == CM_ORDER_EXIST){
+        ut_write(data->fdToMaster, &data->elt, sizeof(float));
+    }
+    else if(data->order == CM_ORDER_INSERT){
+        ut_write(data->fdFromMaster, &data->elt, sizeof(float));
+    }
+    else if(data->order == CM_ORDER_INSERT_MANY){
+        float *tab = ut_generateTab(data->nb, data->min, data->max, 0);
+        ut_write(data->fdToMaster, &data->nb, sizeof(int));
+        ut_write(data->fdToMaster, tab, data->nb * sizeof(float));
+        free(tab);
+    }
 }
 
 //lit le code de reponse du master
@@ -278,6 +292,29 @@ void receiveAnswer(const Data *data)
             myassert(recieveAnswerCode(data) == CM_ANSWER_STOP_OK, "Erreur lors de l'arrêt du master");
             printf("Master arrêté\n");
             break;
+        case CM_ORDER_EXIST:
+        {
+            if(recieveAnswerCode(data) == CM_ANSWER_EXIST_NO){
+                printf("element %g : absent", data->elt);
+            }
+            else{
+                int card;
+                ut_read(data->fdFromMaster, &card, sizeof(int));
+                printf("element %g : present en %d exemplaire(s)", data->elt, card);
+            }
+        }
+        break;
+        case CM_ORDER_INSERT:
+        {
+            myassert(recieveAnswerCode(data) == CM_ANSWER_INSERT_OK, "reponse inattendu du master");
+            printf("insertion de l'element %g : ok \n", data-> elt);
+        break;
+        case CM_ORDER_INSERT_MANY:
+        {
+            myassert(recieveAnswerCode(data) == CM_ANSWER_INSERT_MANY_OK, "reponse inattendue du master");
+            printf("inserttion des %d elements : ok \n", data->nb);
+        }
+        break;
         default:
             //TODO
             break;

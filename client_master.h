@@ -1,5 +1,5 @@
 /*
- * étudiants : El Zaatari Khaled, prénom-nom2
+ * étudiants : El Zaatari Khaled, Ben Said Zaineb
  */
 
 #ifndef CLIENT_MASTER_H

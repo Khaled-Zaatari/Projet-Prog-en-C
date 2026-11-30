@@ -1,5 +1,5 @@
 /*
- * étudiants : ElZaatari_Khaled, prénom-nom2
+ * étudiants : ElZaatari_Khaled, Ben Said Zaineb
  */
 
 #ifndef CONFIG_H

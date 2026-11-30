@@ -1,5 +1,5 @@
 /*
- * étudiants : El Zaatari Khaled, prénom-nom2
+ * étudiants : El Zaatari Khaled, Ben Said Zaineb
  */
 
 #if defined HAVE_CONFIG_H
@@ -178,6 +178,13 @@ void orderExist(Data *data)
     //             . envoyer l'accusé de réception au client (cf. client_master.h)
     //             . envoyer le résultat au client
     //END TODO
+    float elt;
+    ut_read(data->fdC2M, &elt, sizeof(float)); //l element a tester
+
+    if(!data->hasWorker){
+        sendAnswerToClient(data, CM_ANSWER_EXIST_NO);
+    }
+
 }
 
 /************************************************************************
@@ -224,6 +231,12 @@ void orderInsert(Data *data)
     // - recevoir accusé de réception venant du worker concerné (cf. master_worker.h)
     // - envoyer l'accusé de réception au client (cf. client_master.h)
     //END TODO
+
+    float elt;
+    ut_read(data->fdC2M, &elt, sizeof(float));
+    TRACE1("[master] element a inserer : %g \n", elt);
+
+    sendAnswerToClient(data, CM_ANSWER_INSERT_OK);
 }
 
 
@@ -241,6 +254,16 @@ void orderInsertMany(Data *data)
     //       . l'insérer selon l'algo vu dans orderInsert (penser à factoriser le code)
     // - envoyer l'accusé de réception au client (cf. client_master.h)
     //END TODO
+
+    int nb;
+    ut_read(data->fdC2M, &nb, sizeof(int));
+    float *tab = malloc(nb * sizeof(int));
+    myassert(tab != NULL, "erreur lors de l'allocation du tableau d'ele");
+    ut_read(data->fdC2M, tab, nb * sizeof(float));
+    TRACE1("[master] %d element a inserer \n", nb);
+
+    free(tab);
+    sendAnswerToClient(data, CM_ANSWER_INSERT_MANY_OK);
 }
 
 
