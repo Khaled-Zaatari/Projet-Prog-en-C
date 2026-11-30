@@ -281,6 +281,52 @@ void receiveAnswer(const Data *data)
         default:
             //TODO
             break;
+        case CM_ORDER_HOW_MANY:
+        {
+            myassert(recieveAnswerCode(data) == CM_ANSWER_HOW_MANY_OK, "reponse inattendue du master");
+            int nb, distinct;
+            ut_read(data->fdFromMaster, &nb, sizeof(int));
+            ut_read(data->fdFromMaster, &distinct, sizeof(int));
+            printf("Il y a %d elements \n", nb);
+            printf("Il y a %d elements distincts \n", distinct);
+        }
+        break;
+        case CM_ORDER_MINIMUM:
+        {
+            if(recieveAnswerCode(data) == CM_ANSWER_MINIMUM_EMPTY){
+                printf("Minimum: l'senble est vide : \n");
+            }
+            else{
+                float min;
+                ut_read(data->fdFromMaster, &min, sizeof(float));
+                printf("Minimum: %g \n", min);
+            }
+        }
+        break;
+        case CM_ORDER_MAXIMUM:
+        {
+            if(recieveAnswerCode(data) == CM_ANSWER_MAXIMUM_EMPTY){
+                printf("Maximum: l'ensemble est vide :( \n");
+            }
+            else{
+                float max;
+                ut_read(data->fdFromMaster, &max, sizeof(float));
+                printf("Maximum: %g \n", max);
+            }
+        }
+        break;
+        case CM_ORDER_SUM:
+        {
+            myassert(recieveAnswerCode(data) == CM_ANSWER_SUM_OK, "reponse inattendue du master");
+            float sum;
+            ut_read(data->fdFromMaster, &sum, sizeof(float));
+            printf("somme des elements: %g \n", sum);
+        }
+        break;    
+        case CM_ORDER_PRINT:
+            myassert(recieveAnswerCode(data) == CM_ANSWER_PRINT_OK, "reponse inattendue du master");
+            printf("affichage des elements (cf.console master) \n");
+            break;
     }
 }
 

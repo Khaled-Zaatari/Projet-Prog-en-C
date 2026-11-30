@@ -33,6 +33,7 @@ typedef struct
     int semId;  //TODO à enlever (présent pour éviter le warning)
     int fdC2M; // tube nommes client -> master (lecture)
     int fdM2C; // tube nommes master -> client (ecriture)
+    bool hasWorker;
 } Data;
 
 
@@ -56,6 +57,7 @@ void init(Data *data)
     myassert(data != NULL, "il faut l'environnement d'exécution");
 
     //TODO initialisation data
+    data->hasWorker = false;
 }
 
 static void sendAnswerToClient(Data *data, int answer)
@@ -102,6 +104,13 @@ void orderHowMany(Data *data)
     // - envoyer l'accusé de réception au client (cf. client_master.h)
     // - envoyer les résultats au client
     //END TODO
+    if (!data->hasWorker){
+        int nb = 0;
+        int distinct = 0;
+        sendAnswerToClient(data, CM_ANSWER_HOW_MANY_OK);
+        ut_write(data->fdM2C, &nb, sizeof(int));
+        ut_write(data->fdM2C, &distinct, sizeof(int));
+    }
 }
 
 
@@ -123,6 +132,9 @@ void orderMinimum(Data *data)
     //       . envoyer l'accusé de réception au client (cf. client_master.h)
     //       . envoyer le résultat au client
     //END TODO
+    if(!data->hasWorker){
+        sendAnswerToClient(data, CM_ANSWER_MINIMUM_EMPTY);
+    }
 }
 
 
@@ -137,6 +149,9 @@ void orderMaximum(Data *data)
     //TODO
     // cf. explications pour le minimum
     //END TODO
+    if(!data->hasWorker){
+        sendAnswerToClient(data, CM_ANSWER_MAXIMUM_EMPTY);
+    }
 }
 
 
@@ -181,6 +196,11 @@ void orderSum(Data *data)
     // - envoyer l'accusé de réception au client (cf. client_master.h)
     // - envoyer le résultat au client
     //END TODO
+    if(!data->hasWorker){
+        float sum = 0; //somme de l ensemble vide
+        sendAnswerToClient(data, CM_ANSWER_SUM_OK);
+        ut_write(data->fdM2C, &sum, sizeof(int));
+    }
 }
 
 /************************************************************************
@@ -239,6 +259,9 @@ void orderPrint(Data *data)
     //   note : ce sont les workers qui font les affichages
     // - envoyer l'accusé de réception au client (cf. client_master.h)
     //END TODO
+    if(!data->hasWorker){
+        sendAnswerToClient(data, CM_ANSWER_PRINT_OK);
+    }
 }
 
 
