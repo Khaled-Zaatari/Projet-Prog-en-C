@@ -308,6 +308,8 @@ static void disconnectFromMaster(Data *data){
 
     ret = close(data->fdFromMaster);
     myassert(ret != -1, "Erreur lors de la fermeture du tube de sortie");
+
+    cm_semPost(data->semId, CM_SEM_SYNC); //master peut continuer
 }
 
 

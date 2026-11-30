@@ -14,6 +14,8 @@
 #include <sys/types.h>
 #include <sys/ipc.h>
 #include <sys/sem.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "utils.h"
 #include "myassert.h"
@@ -26,7 +28,7 @@ int cm_createSemaphore(void){
     key_t key;
     int semid, ret;
 
-    key_t key = ftok(CM_SEM_FICHIER, CM_SEM_PROJ_ID);
+    key = ftok(CM_SEM_FICHIER, CM_SEM_PROJ_ID);
     myassert(key != -1, "Erreur lors de la création de la clé");
 
     semid = semget(key, CM_SEM_NB, IPC_CREAT | IPC_EXCL | CM_SEM_DROITS);
@@ -78,7 +80,7 @@ void cm_semPost(int semId, int num){
     myassert(ret != -1, "Erreur lors de la vente d'un sémaphore");
 }
 
-void createPipes(void){
+void cm_createPipes(void){
     int ret;
 
     ret = mkfifo(CM_PIPE_C2M, 0664);
@@ -88,7 +90,7 @@ void createPipes(void){
     myassert(ret == 0, "Erreur lors de la création du tube nommé master vers client");
 }
 
-void destroyPipes(void){
+void cm_destroyPipes(void){
     int ret;
 
     ret = unlink(CM_PIPE_C2M);

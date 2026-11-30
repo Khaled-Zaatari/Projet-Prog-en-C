@@ -336,7 +336,6 @@ int main(int argc, char * argv[])
     // - création des sémaphores
     // - création des tubes nommés
 
-    int ret;
     // création des sémaphores
     data.semId = cm_createSemaphore();
 

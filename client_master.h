@@ -63,7 +63,7 @@ void cm_semPost(int semId, int num);  // vendre
 
 
 //Creation et destruction des tubes nommés
-int cm_createPipes(void);
+void cm_createPipes(void);
 void cm_destroyPipes(void);
 
 
