@@ -262,6 +262,21 @@ void orderSum(Data *data)
 
 //TODO voir si une fonction annexe commune à orderInsert et orderInsertMany est justifiée
 
+static void insertElement(Data *data, float elt)
+{
+    if(!data->hasWorker){
+        launchFirstWorker(data, elt); // le nouveau worker envoie l'accuse de reception
+    }
+    else{
+        sendOrderToFirstWorker(data, MW_ORDER_INSERT);
+        ut_write(data->fdToFirst, &elt, sizeof(float));
+    }
+
+    //on recupere l accuse de reception du worker via le tube commun
+    int answerCode = receiveAnswerFromWorker(data);
+    myassert(answerCode == MW_ANSWER_INSERT, "reponse inattendue du worker");
+}
+
 void orderInsert(Data *data)
 {
     TRACE0("[master] ordre insertion\n");
@@ -283,11 +298,7 @@ void orderInsert(Data *data)
 
     sendAnswerToClient(data, CM_ANSWER_INSERT_OK);
 
-    if(!data->hasWorker){
-        launchFirstWorker(data, elt);
-        int answerCode = receiveAnswerFromWorker(data);
-        myassert(answerCode == MW_ANSWER_INSERT, "reponse inattendue du worker");
-    }
+    insertElement(data, elt);
 }
 
 
@@ -311,6 +322,10 @@ void orderInsertMany(Data *data)
     float *tab = malloc(nb * sizeof(float));
     myassert(tab != NULL, "erreur lors de l'allocation du tableau d'ele");
     ut_read(data->fdC2M, tab, nb * sizeof(float));
+
+    for(int i = 0; i < nb; i++){
+        insertElement(data, tab[i]);
+    }
 
     free(tab);
     sendAnswerToClient(data, CM_ANSWER_INSERT_MANY_OK);

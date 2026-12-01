@@ -354,6 +354,7 @@ void receiveAnswer(const Data *data)
         {
             myassert(recieveAnswerCode(data) == CM_ANSWER_INSERT_OK, "reponse inattendu du master");
             printf("insertion de l'element %g : ok \n", data-> elt);
+        }
         break;
         case CM_ORDER_INSERT_MANY:
         {

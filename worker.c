@@ -87,6 +87,19 @@ static void parseArgs(int argc, char * argv[], Data *data)
     data->fdFromRight = -1;
 }
 
+//Outils de communication
+
+//Pour l envoie d un ordre
+static void sendOrder(int fd, int order)
+{
+    ut_write(fd, &order, sizeof(int));
+}
+
+static void sendAnswerCode(int fd, int answerCode)
+{
+    ut_write(fd, &answerCode, sizeof(int));
+}
+
 
 /************************************************************************
  * Stop 
@@ -96,6 +109,31 @@ void stopAction(Data *data)
     TRACE3("    [worker (%d, %d) {%g}] : ordre stop\n", getpid(), getppid(), data->elt);
     myassert(data != NULL, "il faut l'environnement d'exécution");
 
+    pid_t retWait;
+
+    //on commence par envoyer l ordre de fin aux fils s ils existent
+    if(data->hasLeft){
+        sendOrder(data->fdToLeft, MW_ORDER_STOP);
+    }
+    if(data->hasRight){
+        sendOrder(data->fdToRight, MW_ORDER_STOP);
+    }
+
+    //puis on attend leur fin et on ferme les tube qui leur etaient destines
+    if(data->hasLeft){
+        retWait = wait(NULL);
+        myassert(retWait != -1, "Erreur lors de l'attente de la fin du fils gauche");
+        close(data->fdToLeft);
+        close(data->fdFromLeft);
+        data->hasLeft = false;
+    }
+    if(data->hasRight){
+        retWait = wait(NULL);
+        myassert(retWait != -1, "Erreur lors de l'attente de la fin du fils droit");
+        close(data->fdToRight);
+        close(data->fdFromRight);
+        data->hasRight = false;
+    }
     //TODO
     // - traiter les cas où les fils n'existent pas
     // - envoyer au worker gauche ordre de fin (cf. master_worker.h)
@@ -214,6 +252,38 @@ static void insertAction(Data *data)
 {
     TRACE3("    [worker (%d, %d) {%g}] : ordre insert\n", getpid(), getppid(), data->elt);
     myassert(data != NULL, "il faut l'environnement d'exécution");
+
+    float elt;
+    ut_read(data->fdIn, &elt, sizeof(float)); // l element a inserer
+
+    if(elt == data->elt){
+        data->card++;   // on incremente la cardinalite de l element courant
+        sendAnswerCode(data->fdToMaster, MW_ANSWER_INSERT);
+    }
+    else if(elt < data->elt){
+        if(!data->hasLeft){
+            //pas de fils gauche dcp on le cree
+            mw_launchWorker(elt, data->fdToMaster, &data->fdToLeft, &data->fdFromLeft);
+            data->hasLeft = true;
+        }
+        else{
+            //on trasmet au gils gauche
+            sendOrder(data->fdToLeft, MW_ORDER_INSERT);
+            ut_write(data->fdToLeft, &elt, sizeof(float));
+        }
+    }
+    else{
+        if(!data->hasRight){
+            mw_launchWorker(elt, data->fdToMaster, &data->fdToRight, &data->fdFromRight);
+            data->hasRight = true;
+        }
+        else{
+            sendOrder(data->fdToRight, MW_ORDER_INSERT);
+            ut_write(data->fdToRight, &elt, sizeof(float));
+        }
+    }
+
+
 
     //TODO
     // - recevoir l'élément à insérer en provenance du père
