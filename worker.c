@@ -417,6 +417,22 @@ static void printAction(Data *data)
     TRACE3("    [worker (%d, %d) {%g}] : ordre print\n", getpid(), getppid(), data->elt);
     myassert(data != NULL, "il faut l'environnement d'exécution");
 
+    //parcours infixe : sous-arbre gauche, moi, sous-arbre droit(ordre croissant)
+    if(data->hasLeft){
+        sendOrder(data->fdToLeft, MW_ORDER_PRINT);
+        myassert(receiveAnswerCode(data->fdFromLeft) == MW_ANSWER_PRINT, "reponse inattendue du fils gauche");
+    }
+
+    printf("%g (%d)", data->elt, data->card);
+    fflush(stdout); // pour que l'affichage soit immédiat
+
+    if(data->hasRight){
+        sendOrder(data->fdToRight, MW_ORDER_PRINT);
+        myassert(receiveAnswerCode(data->fdFromRight) == MW_ANSWER_PRINT, "reponse inattendue du fils droit");
+    }
+
+    sendAnswerCode(data->fdOut, MW_ANSWER_PRINT); //sous-arbre d'affichage
+
     //TODO
     // - si le fils gauche existe
     //       . envoyer ordre print (cf. master_worker.h)

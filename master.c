@@ -407,6 +407,14 @@ void orderPrint(Data *data)
     if(!data->hasWorker){
         sendAnswerToClient(data, CM_ANSWER_PRINT_OK);
     }
+    else{
+        sendOrderToFirstWorker(data, MW_ORDER_PRINT);
+        int answerCode = receiveAnswerFromFirstWorker(data); //recu quand tous les workers ont fini d'afficher
+        myassert(answerCode == MW_ANSWER_PRINT, "reponse inattendue du worker");
+        printf("\n");
+        fflush(stdout);
+        sendAnswerToClient(data, CM_ANSWER_PRINT_OK);
+    }
 }
 
 
