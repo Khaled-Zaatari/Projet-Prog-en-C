@@ -332,7 +332,7 @@ void sendData(const Data *data)
         ut_write(data->fdToMaster, &data->elt, sizeof(float));
     }
     else if(data->order == CM_ORDER_INSERT){
-        ut_write(data->fdFromMaster, &data->elt, sizeof(float));
+        ut_write(data->fdToMaster, &data->elt, sizeof(float));
     }
     else if(data->order == CM_ORDER_INSERT_MANY){
         float *tab = ut_generateTab(data->nb, data->min, data->max, 0);
