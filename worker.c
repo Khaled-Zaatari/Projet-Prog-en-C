@@ -100,6 +100,14 @@ static void sendAnswerCode(int fd, int answerCode)
     ut_write(fd, &answerCode, sizeof(int));
 }
 
+static int receiveAnswerCode(int fd)
+{
+    int answerCode;
+
+    ut_read(fd, &answerCode, sizeof(int));
+    return answerCode;
+}
+
 
 /************************************************************************
  * Stop 
@@ -151,6 +159,34 @@ static void howManyAction(Data *data)
     TRACE3("    [worker (%d, %d) {%g}] : ordre how many\n", getpid(), getppid(), data->elt);
     myassert(data != NULL, "il faut l'environnement d'exécution");
 
+    int nb = data->card;
+    int distinct = 1;
+    int n, d;
+
+    //on interroge chaque fils s ils existent pour cumuler les resultats
+    if(data->hasLeft){
+        sendOrder(data->fdToLeft, MW_ORDER_HOW_MANY);
+        myassert(receiveAnswerCode(data->fdFromLeft) == MW_ANSWER_HOW_MANY, "reponse inattendue du fils gauche");
+        ut_read(data->fdFromLeft, &n, sizeof(int));
+        ut_read(data->fdFromLeft, &d, sizeof(int));
+        nb += n;
+        distinct += d;
+    }
+    if(data->hasRight){
+        sendOrder(data->fdToRight, MW_ORDER_HOW_MANY);
+        myassert(receiveAnswerCode(data->fdFromRight) == MW_ANSWER_HOW_MANY, "reponse inattendue du fils droit");
+        ut_read(data->fdFromRight, &n, sizeof(int));
+        ut_read(data->fdFromRight, &d, sizeof(int));
+        nb += n;
+        distinct += d;
+    }
+
+    //on envoie le resultat au master(ou au pere)
+    sendAnswerCode(data->fdOut, MW_ANSWER_HOW_MANY);
+    ut_write(data->fdOut, &nb, sizeof(int));
+    ut_write(data->fdOut, &distinct, sizeof(int));
+
+
     //TODO
     // - traiter les cas où les fils n'existent pas
     // - pour chaque fils
@@ -171,6 +207,15 @@ static void minimumAction(Data *data)
     TRACE3("    [worker (%d, %d) {%g}] : ordre minimum\n", getpid(), getppid(), data->elt);
     myassert(data != NULL, "il faut l'environnement d'exécution");
 
+    if(!data->hasLeft){
+        //pas de fils gauche donc on est le minimum
+        sendAnswerCode(data->fdToMaster, MW_ANSWER_MINIMUM);
+        ut_write(data->fdToMaster, &data->elt, sizeof(float));
+    }
+    else{
+        sendOrder(data->fdToLeft, MW_ORDER_MINIMUM); // sinon un descendant repondra au master
+    }
+
     //TODO
     // - si le fils gauche n'existe pas (on est sur le minimum)
     //       . envoyer l'accusé de réception au master (cf. master_worker.h)
@@ -189,6 +234,15 @@ static void maximumAction(Data *data)
 {
     TRACE3("    [worker (%d, %d) {%g}] : ordre maximum\n", getpid(), getppid(), data->elt);
     myassert(data != NULL, "il faut l'environnement d'exécution");
+
+    if(!data->hasRight){
+        //pas de fils droit donc on est le maximum
+        sendAnswerCode(data->fdToMaster, MW_ANSWER_MAXIMUM);
+        ut_write(data->fdToMaster, &data->elt, sizeof(float));
+    }
+    else{
+        sendOrder(data->fdToRight, MW_ORDER_MAXIMUM); // sinon un descendant repondra au master
+    }
 
     //TODO
     // cf. explications pour le minimum
@@ -260,6 +314,25 @@ static void sumAction(Data *data)
 {
     TRACE3("    [worker (%d, %d) {%g}] : ordre sum\n", getpid(), getppid(), data->elt);
     myassert(data != NULL, "il faut l'environnement d'exécution");
+
+    float sum = data->card * data->elt;
+    float s;
+
+    if(data->hasLeft){
+        sendOrder(data->fdToLeft, MW_ORDER_SUM);
+        myassert(receiveAnswerCode(data->fdFromLeft) == MW_ANSWER_SUM, "reponse inattendue du fils gauche");
+        ut_read(data->fdFromLeft, &s, sizeof(float));
+        sum += s;
+    }
+    if(data->hasRight){
+        sendOrder(data->fdToRight, MW_ORDER_SUM);
+        myassert(receiveAnswerCode(data->fdFromRight) == MW_ANSWER_SUM, "reponse inattendue du fils droit");
+        ut_read(data->fdFromRight, &s, sizeof(float));
+        sum += s;
+    }
+
+    sendAnswerCode(data->fdOut, MW_ANSWER_SUM);
+    ut_write(data->fdOut, &sum, sizeof(float));
 
     //TODO
     // - traiter les cas où les fils n'existent pas

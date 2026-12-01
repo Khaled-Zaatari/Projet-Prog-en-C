@@ -80,6 +80,14 @@ static int receiveAnswerFromWorker(const Data *data)
     return answer;
 }
 
+static int receiveAnswerFromFirstWorker(const Data *data)
+{
+    int answer;
+
+    ut_read(data->fdFromFirst, &answer, sizeof(int));
+    return answer;
+}
+
 static void launchFirstWorker(Data *data, float elt)
 {
     int common[2]; //common[0] : lecture(master), common[1] : ecriture(worker)
@@ -157,6 +165,18 @@ void orderHowMany(Data *data)
         ut_write(data->fdM2C, &nb, sizeof(int));
         ut_write(data->fdM2C, &distinct, sizeof(int));
     }
+    else{
+        sendOrderToFirstWorker(data, MW_ORDER_HOW_MANY);
+        //la reponse vient du worker concerne via le tube commun
+        int answerCode = receiveAnswerFromWorker(data);
+        myassert(answerCode == MW_ANSWER_HOW_MANY, "reponse inattendue du worker");
+        int nb, distinct;
+        ut_read(data->fdFromFirst, &nb, sizeof(int));
+        ut_read(data->fdFromFirst, &distinct, sizeof(int));
+        sendAnswerToClient(data, CM_ANSWER_HOW_MANY_OK);
+        ut_write(data->fdM2C, &nb, sizeof(int));
+        ut_write(data->fdM2C, &distinct, sizeof(int));
+    }
 }
 
 
@@ -180,6 +200,15 @@ void orderMinimum(Data *data)
     //END TODO
     if(!data->hasWorker){
         sendAnswerToClient(data, CM_ANSWER_MINIMUM_EMPTY);
+    }
+    else{
+        sendOrderToFirstWorker(data, MW_ORDER_MINIMUM);
+        int answerCode = receiveAnswerFromWorker(data); // le worker leplus à gauche repond
+        myassert(answerCode == MW_ANSWER_MINIMUM, "reponse inattendue du worker");
+        float min;
+        ut_read(data->fdFromFirst, &min, sizeof(float));
+        sendAnswerToClient(data, CM_ANSWER_MINIMUM_OK);
+        ut_write(data->fdM2C, &min, sizeof(float));
     }
 }
 
@@ -269,6 +298,16 @@ void orderSum(Data *data)
     //END TODO
     if(!data->hasWorker){
         float sum = 0; //somme de l ensemble vide
+        sendAnswerToClient(data, CM_ANSWER_SUM_OK);
+        ut_write(data->fdM2C, &sum, sizeof(float));
+    }
+    else{
+        sendOrderToFirstWorker(data, MW_ORDER_SUM);
+        //encore une fois la reponse vient du worker concerné via le tube commun
+        int answerCode = receiveAnswerFromWorker(data);
+        myassert(answerCode == MW_ANSWER_SUM, "reponse inattendue du worker");
+        float sum;
+        ut_read(data->fdFromFirst, &sum, sizeof(float));
         sendAnswerToClient(data, CM_ANSWER_SUM_OK);
         ut_write(data->fdM2C, &sum, sizeof(float));
     }
