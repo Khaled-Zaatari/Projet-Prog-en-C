@@ -295,29 +295,15 @@ void receiveAnswer(const Data *data)
         case CM_ORDER_EXIST:
         {
             if(recieveAnswerCode(data) == CM_ANSWER_EXIST_NO){
-                printf("element %g : absent", data->elt);
+                printf("element %g : absent \n", data->elt);
             }
             else{
                 int card;
                 ut_read(data->fdFromMaster, &card, sizeof(int));
-                printf("element %g : present en %d exemplaire(s)", data->elt, card);
+                printf("element %g : present en %d exemplaire(s) \n", data->elt, card);
             }
         }
         break;
-        case CM_ORDER_INSERT:
-        {
-            myassert(recieveAnswerCode(data) == CM_ANSWER_INSERT_OK, "reponse inattendu du master");
-            printf("insertion de l'element %g : ok \n", data-> elt);
-        break;
-        case CM_ORDER_INSERT_MANY:
-        {
-            myassert(recieveAnswerCode(data) == CM_ANSWER_INSERT_MANY_OK, "reponse inattendue du master");
-            printf("inserttion des %d elements : ok \n", data->nb);
-        }
-        break;
-        default:
-            //TODO
-            break;
         case CM_ORDER_HOW_MANY:
         {
             myassert(recieveAnswerCode(data) == CM_ANSWER_HOW_MANY_OK, "reponse inattendue du master");
@@ -363,7 +349,21 @@ void receiveAnswer(const Data *data)
         case CM_ORDER_PRINT:
             myassert(recieveAnswerCode(data) == CM_ANSWER_PRINT_OK, "reponse inattendue du master");
             printf("affichage des elements (cf.console master) \n");
-            break;
+        break;
+        case CM_ORDER_INSERT:
+        {
+            myassert(recieveAnswerCode(data) == CM_ANSWER_INSERT_OK, "reponse inattendu du master");
+            printf("insertion de l'element %g : ok \n", data-> elt);
+        break;
+        case CM_ORDER_INSERT_MANY:
+        {
+            myassert(recieveAnswerCode(data) == CM_ANSWER_INSERT_MANY_OK, "reponse inattendue du master");
+            printf("inserttion des %d elements : ok \n", data->nb);
+        }
+        break;
+        default:
+            //TODO
+        break;
     }
 }
 

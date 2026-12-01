@@ -39,4 +39,6 @@
 // . lancement d'un worker
 //END TODO
 
+void mw_launchWorker(float elt, int fdToMaster, int *fdToChild, int *fdFromChild);
+
 #endif

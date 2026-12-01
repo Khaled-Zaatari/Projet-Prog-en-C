@@ -34,6 +34,13 @@ typedef struct
     int fdC2M; // tube nommes client -> master (lecture)
     int fdM2C; // tube nommes master -> client (ecriture)
     bool hasWorker;
+
+    //communication avec le premier worker
+    int fdToFirst; // ecriture vers le premier worker
+    int fdFromFirst; // lecture venant du premier worker
+
+    //communication vc tous les workers
+    int fdFromWorkers;
 } Data;
 
 
@@ -58,6 +65,35 @@ void init(Data *data)
 
     //TODO initialisation data
     data->hasWorker = false;
+}
+
+static void sendOrderToFirstWorker(Data *data, int order)
+{
+    ut_write(data->fdToFirst, &order, sizeof(int));
+}
+
+static int receiveAnswerFromWorker(const Data *data)
+{
+    int answer;
+
+    ut_read(data->fdFromWorkers, &answer, sizeof(int));
+    return answer;
+}
+
+static void launchFirstWorker(Data *data, float elt)
+{
+    int common[2]; //common[0] : lecture(master), common[1] : ecriture(worker)
+    int ret;
+
+    ret = pipe(common);
+    myassert(ret != -1, "Erreur lors de la création du tube commun workers vers master");
+    data->fdFromWorkers = common[0];
+
+    mw_launchWorker(elt, common[1], &data->fdToFirst, &data->fdFromFirst);
+
+    ret = close(common[1]); //le master n ecrit pas dedans(seul le workers le font)
+    myassert(ret != -1, "Erreur lors de la fermeture du tube commun workers vers master");
+    data->hasWorker = true;
 }
 
 static void sendAnswerToClient(Data *data, int answer)
@@ -85,6 +121,16 @@ void orderStop(Data *data)
     // - envoyer l'accusé de réception au client (cf. client_master.h)
     //END TODO
     sendAnswerToClient(data, CM_ANSWER_STOP_OK);
+
+    if(data->hasWorker){
+        sendOrderToFirstWorker(data, MW_ORDER_STOP);
+        pid_t retWait = wait(NULL);
+        myassert(retWait != -1, "Erreur lors de l'attente de la fin du premier worker");
+        close(data->fdToFirst);
+        close(data->fdFromFirst);
+        close(data->fdFromWorkers);
+        data->hasWorker = false;
+    }
 }
 
 
@@ -206,7 +252,7 @@ void orderSum(Data *data)
     if(!data->hasWorker){
         float sum = 0; //somme de l ensemble vide
         sendAnswerToClient(data, CM_ANSWER_SUM_OK);
-        ut_write(data->fdM2C, &sum, sizeof(int));
+        ut_write(data->fdM2C, &sum, sizeof(float));
     }
 }
 
@@ -234,9 +280,14 @@ void orderInsert(Data *data)
 
     float elt;
     ut_read(data->fdC2M, &elt, sizeof(float));
-    TRACE1("[master] element a inserer : %g \n", elt);
 
     sendAnswerToClient(data, CM_ANSWER_INSERT_OK);
+
+    if(!data->hasWorker){
+        launchFirstWorker(data, elt);
+        int answerCode = receiveAnswerFromWorker(data);
+        myassert(answerCode == MW_ANSWER_INSERT, "reponse inattendue du worker");
+    }
 }
 
 
@@ -257,10 +308,9 @@ void orderInsertMany(Data *data)
 
     int nb;
     ut_read(data->fdC2M, &nb, sizeof(int));
-    float *tab = malloc(nb * sizeof(int));
+    float *tab = malloc(nb * sizeof(float));
     myassert(tab != NULL, "erreur lors de l'allocation du tableau d'ele");
     ut_read(data->fdC2M, tab, nb * sizeof(float));
-    TRACE1("[master] %d element a inserer \n", nb);
 
     free(tab);
     sendAnswerToClient(data, CM_ANSWER_INSERT_MANY_OK);
