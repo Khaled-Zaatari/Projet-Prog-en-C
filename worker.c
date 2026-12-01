@@ -204,6 +204,34 @@ static void existAction(Data *data)
     TRACE3("    [worker (%d, %d) {%g}] : ordre exist\n", getpid(), getppid(), data->elt);
     myassert(data != NULL, "il faut l'environnement d'exécution");
 
+    float elt;
+    ut_read(data->fdIn, &elt, sizeof(float)); //l'element a tester
+
+    if(elt == data->elt){
+
+        //trouve donc on repond directement au master avec la cardinalite 
+        sendAnswerCode(data->fdToMaster, MW_ANSWER_EXIST_YES);
+        ut_write(data->fdToMaster, &data->card, sizeof(int));
+    }
+    else if(elt < data->elt){
+        if(!data->hasLeft){
+            sendAnswerCode(data->fdToMaster, MW_ANSWER_EXIST_NO); // il ne pourrait etre qu'a gauche
+        }
+        else{
+            sendOrder(data->fdToLeft, MW_ORDER_EXIST);
+            ut_write(data->fdToLeft, &elt, sizeof(float));
+        }
+    }
+    else{
+        if(!data->hasRight){
+            sendAnswerCode(data->fdToMaster, MW_ANSWER_EXIST_NO); // il ne pourrait etre qu'a droite
+        }
+        else{
+            sendOrder(data->fdToRight, MW_ORDER_EXIST);
+            ut_write(data->fdToRight, &elt, sizeof(float));
+        }
+    }
+
     //TODO
     // - recevoir l'élément à tester en provenance du père
     // - si élément courant == élément à tester

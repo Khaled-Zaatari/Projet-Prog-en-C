@@ -209,6 +209,7 @@ void orderExist(Data *data)
     TRACE0("[master] ordre existence\n");
     myassert(data != NULL, "il faut l'environnement d'exécution");
 
+
     //TODO
     // - recevoir l'élément à tester en provenance du client
     // - si ensemble vide (pas de premier worker)
@@ -229,6 +230,23 @@ void orderExist(Data *data)
 
     if(!data->hasWorker){
         sendAnswerToClient(data, CM_ANSWER_EXIST_NO);
+    }
+    else{
+        sendOrderToFirstWorker(data, MW_ORDER_EXIST);
+        ut_write(data->fdToFirst, &elt, sizeof(float));
+
+        //la reponse vient du worker concerné via le tube commun
+        int answerCode = receiveAnswerFromWorker(data);
+        if(answerCode == MW_ANSWER_EXIST_NO){
+            sendAnswerToClient(data, CM_ANSWER_EXIST_NO);
+        }
+        else{
+            myassert(answerCode == MW_ANSWER_EXIST_YES, "reponse inattendue du worker");
+            int card;
+            ut_read(data->fdFromWorkers, &card, sizeof(int));
+            sendAnswerToClient(data, CM_ANSWER_EXIST_YES);
+            ut_write(data->fdM2C, &card, sizeof(int));
+        }
     }
 
 }
