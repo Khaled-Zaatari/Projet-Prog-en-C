@@ -236,16 +236,22 @@ void lauchThreads(const Data *data)
     //TODO lancement des threads
     //TODO attente de la fin des threads
 
+    //muted qui protege le compteur partage entre les threads
     pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
-    int result = 0;
+    int result = 0;     // compteur partage entre les threads
     float *tab = ut_generateTab(data->nb, data->min, data->max, 0);
 
+
+    // un identifiant (pthread_t) et une structure de paramètres par thread ;
+    // le nombre de threads est choisi par l'utilisateur, donc on alloue avec malloc
     pthread_t *tabId = malloc(data->nbThreads * sizeof(pthread_t));
     myassert(tabId != NULL, "erreur lors de l'allocation du tableau de threads");
     ThreadData *datas = malloc(data->nbThreads * sizeof(ThreadData));
     myassert(datas != NULL, "erreur lors de l'allocation du tableau de données pour les threads");
 
 
+    // découpage du tableau en portions disjointes : nb / nbThreads cases chacune,
+    // et les premiers threads en prennent une de plus si la division ne tombe pas juste
     int taille = data->nb / data->nbThreads;
     int reste = data->nb % data->nbThreads;
     int debut = 0;
@@ -254,13 +260,13 @@ void lauchThreads(const Data *data)
         int fin = debut + taille;
         if (i < reste)
             fin++;
-        datas[i].tab = tab;
+        datas[i].tab = tab;         //tous les threads lisent le meme tableau
         datas[i].start = debut;
         datas[i].end = fin;
-        datas[i].elt = data->elt;
-        datas[i].result = &result;
-        datas[i].mutex = &mutex;
-        debut = fin;
+        datas[i].elt = data->elt;   //l'element a compter
+        datas[i].result = &result;  //le compteur partage entre les threads
+        datas[i].mutex = &mutex;    //le mutex partage
+        debut = fin;                //la portion suivante commence ou celle d'avant s'est arrete
     }
 
     // lancement des threads

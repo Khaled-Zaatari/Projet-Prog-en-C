@@ -423,7 +423,7 @@ static void printAction(Data *data)
         myassert(receiveAnswerCode(data->fdFromLeft) == MW_ANSWER_PRINT, "reponse inattendue du fils gauche");
     }
 
-    printf("%g (%d)", data->elt, data->card);
+    printf("%g (%d) ", data->elt, data->card);
     fflush(stdout); // pour que l'affichage soit immédiat
 
     if(data->hasRight){
